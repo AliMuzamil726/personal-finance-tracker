@@ -1,0 +1,691 @@
+import { useEffect, useState } from 'react'
+
+const fmt = (n) => 'Rs ' + Number(n || 0).toLocaleString('en-PK', { maximumFractionDigits: 0 })
+const today = () => new Date().toISOString().slice(0, 10)
+const thisMonth = () => new Date().toISOString().slice(0, 7)
+
+const TOKEN_KEY = 'finance_token'
+const getToken = () => localStorage.getItem(TOKEN_KEY)
+
+function authHeaders(extra = {}) {
+  const token = getToken()
+  return { ...extra, ...(token ? { Authorization: `Bearer ${token}` } : {}) }
+}
+
+async function api(path, options = {}) {
+  const res = await fetch(path, {
+    ...options,
+    headers: authHeaders({ 'Content-Type': 'application/json', ...(options.headers || {}) }),
+  })
+  if (res.status === 401 && !path.includes('/api/auth/login')) {
+    localStorage.removeItem(TOKEN_KEY)
+    window.location.reload()
+    throw new Error('Session expired. Please log in again.')
+  }
+  if (!res.ok) {
+    const body = await res.json().catch(() => ({}))
+    const detail = Array.isArray(body.detail)
+      ? body.detail.map((d) => d.msg || JSON.stringify(d)).join('; ')
+      : body.detail
+    throw new Error(detail || `Request failed (${res.status})`)
+  }
+  return res.json()
+}
+
+async function downloadCsv(path, filename) {
+  const res = await fetch(path, { headers: authHeaders() })
+  if (!res.ok) throw new Error(`Export failed (${res.status})`)
+  const blob = await res.blob()
+  const url = URL.createObjectURL(blob)
+  const a = document.createElement('a')
+  a.href = url
+  a.download = filename
+  document.body.appendChild(a)
+  a.click()
+  a.remove()
+  URL.revokeObjectURL(url)
+}
+
+const inputCls = 'w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900'
+const labelCls = 'block text-xs font-semibold uppercase tracking-wide text-slate-500 mb-1'
+
+function Icon({ d }) {
+  return (
+    <svg className="h-5 w-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.8">
+      <path strokeLinecap="round" strokeLinejoin="round" d={d} />
+    </svg>
+  )
+}
+
+const NAV = [
+  { id: 'dashboard', label: 'Dashboard', icon: 'M3 12l9-9 9 9M5 10v10h5v-6h4v6h5V10' },
+  { id: 'transactions', label: 'Transactions', icon: 'M4 6h16M4 12h16M4 18h10' },
+  { id: 'categories', label: 'Categories', icon: 'M7 7h.01M7 3h5l9 9-5 5-9-9V3z' },
+  { id: 'report', label: 'Monthly Report', icon: 'M4 20V10M10 20V4M16 20v-7M22 20H2' },
+]
+
+function StatCard({ label, value, sub, tone = 'text-slate-900' }) {
+  return (
+    <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+      <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">{label}</p>
+      <p className={`mt-2 text-2xl font-bold ${tone}`}>{value}</p>
+      {sub && <p className="mt-1 text-sm text-slate-500">{sub}</p>}
+    </div>
+  )
+}
+
+function BarRow({ label, value, max, color }) {
+  const pct = max > 0 ? Math.max(2, (value / max) * 100) : 0
+  return (
+    <div className="flex items-center gap-3 text-sm">
+      <span className="w-36 shrink-0 truncate text-slate-700">{label}</span>
+      <div className="h-4 flex-1 rounded bg-slate-100">
+        <div className="h-4 rounded" style={{ width: pct + '%', background: color }} />
+      </div>
+      <span className="w-28 shrink-0 text-right font-medium text-slate-800">{fmt(value)}</span>
+    </div>
+  )
+}
+
+function LoginPage({ onLogin }) {
+  const [form, setForm] = useState({ username: 'admin', password: '' })
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+
+  const submit = async (e) => {
+    e.preventDefault()
+    if (!form.username.trim() || !form.password) {
+      setError('Username and password are required.')
+      return
+    }
+    setBusy(true); setError('')
+    try {
+      const data = await api('/api/auth/login', {
+        method: 'POST',
+        body: JSON.stringify({ username: form.username.trim(), password: form.password }),
+      })
+      localStorage.setItem(TOKEN_KEY, data.access_token)
+      onLogin(data.user)
+    } catch (err) {
+      setError(err.message)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <div className="flex min-h-screen items-center justify-center bg-slate-50 px-4">
+      <form onSubmit={submit} className="w-full max-w-sm rounded-xl border border-slate-200 bg-white p-8 shadow-sm">
+        <div className="mb-6 flex items-center gap-3">
+          <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-teal-700 font-bold text-white">Rs</div>
+          <div>
+            <p className="font-bold leading-tight text-slate-900">Finance Tracker</p>
+            <p className="text-xs text-slate-500">Sign in to continue</p>
+          </div>
+        </div>
+        {error && <div className="mb-4 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{error}</div>}
+        <div className="mb-4">
+          <label className={labelCls}>Username</label>
+          <input className={inputCls} required autoComplete="username" value={form.username}
+            onChange={(e) => setForm({ ...form, username: e.target.value })} />
+        </div>
+        <div className="mb-5">
+          <label className={labelCls}>Password</label>
+          <input className={inputCls} type="password" required autoComplete="current-password"
+            value={form.password} placeholder="Enter password"
+            onChange={(e) => setForm({ ...form, password: e.target.value })} />
+        </div>
+        <button disabled={busy}
+          className="w-full rounded-lg bg-teal-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-teal-800 disabled:opacity-60">
+          {busy ? 'Signing in...' : 'Sign In'}
+        </button>
+        <p className="mt-4 text-center text-xs text-slate-400">Demo login: admin / admin123</p>
+      </form>
+    </div>
+  )
+}
+
+export default function App() {
+  const [view, setView] = useState('dashboard')
+  const [dash, setDash] = useState(null)
+  const [categories, setCategories] = useState([])
+  const [error, setError] = useState('')
+  const [notice, setNotice] = useState('')
+  const [user, setUser] = useState(null)
+  const [authChecked, setAuthChecked] = useState(false)
+  const [loading, setLoading] = useState(false)
+
+  const loadAll = async () => {
+    setLoading(true)
+    try {
+      const [d, c] = await Promise.all([api('/api/dashboard'), api('/api/categories')])
+      setDash(d); setCategories(c); setError('')
+    } catch (e) {
+      setError('Could not reach the backend. Make sure it is running on port 8000. ' + e.message)
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  // Route guard: validate the stored token before showing the app.
+  useEffect(() => {
+    if (!getToken()) { setAuthChecked(true); return }
+    api('/api/auth/me')
+      .then((u) => setUser(u))
+      .catch(() => localStorage.removeItem(TOKEN_KEY))
+      .finally(() => setAuthChecked(true))
+  }, [])
+  useEffect(() => { if (user) loadAll() }, [user])
+
+  const flash = (msg) => { setNotice(msg); setTimeout(() => setNotice(''), 3000) }
+  const logout = () => {
+    localStorage.removeItem(TOKEN_KEY)
+    setUser(null); setDash(null); setView('dashboard')
+  }
+
+  if (!authChecked) {
+    return <div className="flex min-h-screen items-center justify-center bg-slate-50 text-slate-500">Loading...</div>
+  }
+  if (!user) return <LoginPage onLogin={setUser} />
+
+  return (
+    <div className="flex min-h-screen">
+      <aside className="sticky top-0 flex h-screen w-60 shrink-0 flex-col border-r border-slate-200 bg-white">
+        <div className="border-b border-slate-200 px-5 py-5">
+          <div className="flex items-center gap-3">
+            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-teal-700 font-bold text-white">Rs</div>
+            <div>
+              <p className="font-bold leading-tight text-slate-900">Finance Tracker</p>
+              <p className="text-xs text-slate-500">Personal budget</p>
+            </div>
+          </div>
+        </div>
+        <nav className="flex-1 space-y-1 px-3 py-4">
+          {NAV.map((item) => (
+            <button key={item.id} onClick={() => setView(item.id)}
+              className={`flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm font-medium ${
+                view === item.id ? 'bg-teal-700 text-white' : 'text-slate-700 hover:bg-slate-100'}`}>
+              <Icon d={item.icon} /> {item.label}
+            </button>
+          ))}
+        </nav>
+        <div className="border-t border-slate-200 px-5 py-4">
+          <p className="text-xs text-slate-400">Amounts in Pakistani Rupees (PKR)</p>
+          <p className="mt-2 text-sm font-medium text-slate-700">{user.username}</p>
+          <button onClick={logout}
+            className="mt-1 text-sm font-medium text-red-600 hover:underline">Log out</button>
+        </div>
+      </aside>
+
+      <main className="min-w-0 flex-1 px-6 py-6 lg:px-10">
+        {error && <div className="mb-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</div>}
+        {notice && <div className="mb-4 rounded-lg border border-teal-200 bg-teal-50 px-4 py-3 text-sm text-teal-800">{notice}</div>}
+
+        {view === 'dashboard' && dash && <Dashboard dash={dash} go={setView} />}
+        {view === 'transactions' && (
+          <Transactions categories={categories}
+            reload={loadAll} flash={flash} setError={setError} />
+        )}
+        {view === 'categories' && (
+          <Categories categories={categories} reload={loadAll} flash={flash} setError={setError} />
+        )}
+        {view === 'report' && <MonthlyReport setError={setError} />}
+        {loading && !dash && <p className="text-slate-500">Loading...</p>}
+        {!dash && !error && !loading && view === 'dashboard' && (
+          <p className="text-slate-500">No dashboard data yet.</p>
+        )}
+      </main>
+    </div>
+  )
+}
+
+function Dashboard({ dash, go }) {
+  const maxTrend = Math.max(1, ...dash.monthly_trend.flatMap((m) => [m.income, m.expense]))
+  const expenseCats = dash.by_category.filter((c) => c.type === 'expense').slice(0, 6)
+  const maxCat = Math.max(1, ...expenseCats.map((c) => c.total))
+  return (
+    <div>
+      <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-bold text-slate-900">Dashboard</h1>
+          <p className="text-sm text-slate-500">Your income, spending and savings at a glance.</p>
+        </div>
+        <button onClick={() => go('transactions')}
+          className="rounded-lg bg-teal-700 px-4 py-2 text-sm font-semibold text-white hover:bg-teal-800">
+          + Add Transaction
+        </button>
+      </div>
+
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <StatCard label="Total Balance" value={fmt(dash.balance)} sub={`Savings rate ${dash.savings_rate}%`}
+          tone={dash.balance >= 0 ? 'text-teal-700' : 'text-red-600'} />
+        <StatCard label="Total Income" value={fmt(dash.total_income)} sub={`${fmt(dash.income_this_month)} this month`} tone="text-emerald-700" />
+        <StatCard label="Total Expenses" value={fmt(dash.total_expense)} sub={`${fmt(dash.expense_this_month)} this month`} tone="text-red-600" />
+        <StatCard label="Transactions" value={dash.transaction_count} sub={`${dash.category_count} categories`} />
+      </div>
+
+      <div className="mt-6 grid gap-6 xl:grid-cols-2">
+        <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+          <h2 className="mb-1 font-semibold text-slate-900">Income vs Expenses</h2>
+          <p className="mb-4 text-xs text-slate-500">
+            <span className="mr-3"><span className="mr-1 inline-block h-2.5 w-2.5 rounded-sm bg-emerald-600" />Income</span>
+            <span><span className="mr-1 inline-block h-2.5 w-2.5 rounded-sm bg-red-500" />Expenses</span>
+          </p>
+          {dash.monthly_trend.length === 0 && <p className="text-sm text-slate-500">No transactions yet.</p>}
+          <div className="flex h-44 items-end gap-4">
+            {dash.monthly_trend.map((m) => (
+              <div key={m.month} className="flex flex-1 flex-col items-center gap-2">
+                <div className="flex h-36 items-end gap-1">
+                  <div title={`Income ${fmt(m.income)}`} className="w-5 rounded-t bg-emerald-600"
+                    style={{ height: Math.max(3, (m.income / maxTrend) * 100) + '%' }} />
+                  <div title={`Expenses ${fmt(m.expense)}`} className="w-5 rounded-t bg-red-500"
+                    style={{ height: Math.max(3, (m.expense / maxTrend) * 100) + '%' }} />
+                </div>
+                <span className="text-xs text-slate-500">{m.month}</span>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+          <h2 className="mb-4 font-semibold text-slate-900">Top Expense Categories</h2>
+          <div className="space-y-3">
+            {expenseCats.map((c) => (
+              <BarRow key={c.category} label={c.category} value={c.total} max={maxCat} color="#dc2626" />
+            ))}
+            {expenseCats.length === 0 && <p className="text-sm text-slate-500">No expenses yet.</p>}
+          </div>
+        </section>
+      </div>
+
+      <section className="mt-6 rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+        <h2 className="mb-4 font-semibold text-slate-900">Recent Transactions</h2>
+        <TxTable rows={dash.recent} />
+      </section>
+    </div>
+  )
+}
+
+function TxTable({ rows, onEdit, onDelete }) {
+  if (!rows.length) return <p className="py-6 text-center text-sm text-slate-500">No transactions found.</p>
+  return (
+    <div className="overflow-x-auto">
+      <table className="w-full text-left text-sm">
+        <thead>
+          <tr className="border-b border-slate-200 text-xs uppercase tracking-wide text-slate-500">
+            <th className="py-2 pr-3">Date</th><th className="py-2 pr-3">Description</th>
+            <th className="py-2 pr-3">Category</th><th className="py-2 pr-3">Method</th>
+            <th className="py-2 pr-3 text-right">Amount</th>
+            {onEdit && <th className="py-2 text-right">Actions</th>}
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((t) => (
+            <tr key={t.id} className="border-b border-slate-100 hover:bg-slate-50">
+              <td className="whitespace-nowrap py-2.5 pr-3 text-slate-600">{t.date}</td>
+              <td className="py-2.5 pr-3 font-medium text-slate-800">{t.description || '-'}</td>
+              <td className="py-2.5 pr-3">
+                <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${
+                  t.type === 'income' ? 'bg-emerald-50 text-emerald-700' : 'bg-red-50 text-red-700'}`}>
+                  {t.category}
+                </span>
+              </td>
+              <td className="py-2.5 pr-3 text-slate-600">{t.payment_method}</td>
+              <td className={`whitespace-nowrap py-2.5 pr-3 text-right font-semibold ${
+                t.type === 'income' ? 'text-emerald-700' : 'text-red-600'}`}>
+                {t.type === 'income' ? '+' : '-'}{fmt(t.amount)}
+              </td>
+              {onEdit && (
+                <td className="whitespace-nowrap py-2.5 text-right">
+                  <button onClick={() => onEdit(t)} className="mr-2 font-medium text-teal-700 hover:underline">Edit</button>
+                  <button onClick={() => onDelete(t)} className="font-medium text-red-600 hover:underline">Delete</button>
+                </td>
+              )}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  )
+}
+
+const emptyTx = { type: 'expense', category: 'Food', amount: '', date: today(), description: '', payment_method: 'Cash' }
+
+function Transactions({ categories, reload, flash, setError }) {
+  const [rows, setRows] = useState([])
+  const [total, setTotal] = useState(0)
+  const [page, setPage] = useState(1)
+  const [search, setSearch] = useState('')
+  const [typeFilter, setTypeFilter] = useState('')
+  const [sortBy, setSortBy] = useState('date')
+  const [sortDir, setSortDir] = useState('desc')
+  const [form, setForm] = useState(emptyTx)
+  const [editingId, setEditingId] = useState(null)
+  const [loading, setLoading] = useState(true)
+  const [saving, setSaving] = useState(false)
+  const [formError, setFormError] = useState('')
+  const pageSize = 10
+  const totalPages = Math.max(1, Math.ceil(total / pageSize))
+
+  const load = async () => {
+    setLoading(true)
+    try {
+      const params = new URLSearchParams({
+        page, page_size: pageSize, search, type: typeFilter,
+        sort_by: sortBy, sort_dir: sortDir,
+      })
+      const data = await api(`/api/transactions?${params}`)
+      setRows(data.items); setTotal(data.total)
+    } catch (e) { setError(e.message) } finally { setLoading(false) }
+  }
+  useEffect(() => { load() }, [page, search, typeFilter, sortBy, sortDir])
+
+  const catsForType = categories.filter((c) => c.type === form.type)
+  const set = (k, v) => setForm((f) => ({ ...f, [k]: v }))
+
+  const submit = async (e) => {
+    e.preventDefault()
+    if (!form.category) { setFormError('Please select a category.'); return }
+    if (!form.amount || Number(form.amount) <= 0) {
+      setFormError('Amount must be greater than 0.'); return
+    }
+    if (!form.date) { setFormError('Date is required.'); return }
+    setSaving(true); setFormError('')
+    try {
+      const payload = { ...form, amount: Number(form.amount) }
+      if (editingId) {
+        await api(`/api/transactions/${editingId}`, { method: 'PUT', body: JSON.stringify(payload) })
+        flash('Transaction updated.')
+      } else {
+        await api('/api/transactions', { method: 'POST', body: JSON.stringify(payload) })
+        flash('Transaction added.')
+      }
+      setForm(emptyTx); setEditingId(null); load(); reload()
+    } catch (err) { setFormError(err.message) } finally { setSaving(false) }
+  }
+
+  const remove = async (t) => {
+    if (!window.confirm(`Delete "${t.description || t.category}" (${fmt(t.amount)})?`)) return
+    try {
+      await api(`/api/transactions/${t.id}`, { method: 'DELETE' })
+      flash('Transaction deleted.'); load(); reload()
+    } catch (err) { setError(err.message) }
+  }
+
+  const exportCsv = async () => {
+    try {
+      const params = new URLSearchParams({ search, type: typeFilter })
+      await downloadCsv(`/api/transactions/export.csv?${params}`, 'transactions.csv')
+      flash('Transactions exported to CSV.')
+    } catch (err) { setError(err.message) }
+  }
+
+  return (
+    <div>
+      <h1 className="text-2xl font-bold text-slate-900">Transactions</h1>
+      <p className="mb-6 text-sm text-slate-500">Add, edit and search every income and expense entry.</p>
+
+      <form onSubmit={submit} className="mb-6 rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+        <h2 className="mb-4 font-semibold text-slate-900">{editingId ? 'Edit Transaction' : 'Add Transaction'}</h2>
+        {formError && <div className="mb-4 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{formError}</div>}
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <div>
+            <label className={labelCls}>Type</label>
+            <select className={inputCls} value={form.type}
+              onChange={(e) => {
+                const type = e.target.value
+                const first = categories.find((c) => c.type === type)
+                setForm((f) => ({ ...f, type, category: first ? first.name : '' }))
+              }}>
+              <option value="expense">Expense</option>
+              <option value="income">Income</option>
+            </select>
+          </div>
+          <div>
+            <label className={labelCls}>Category</label>
+            <select className={inputCls} value={form.category} onChange={(e) => set('category', e.target.value)} required>
+              <option value="">Select category...</option>
+              {catsForType.map((c) => <option key={c.id} value={c.name}>{c.name}</option>)}
+            </select>
+          </div>
+          <div>
+            <label className={labelCls}>Amount (PKR)</label>
+            <input className={inputCls} type="number" min="0.01" step="any" required
+              value={form.amount} onChange={(e) => set('amount', e.target.value)} placeholder="e.g. 5000" />
+          </div>
+          <div>
+            <label className={labelCls}>Date</label>
+            <input className={inputCls} type="date" required value={form.date} onChange={(e) => set('date', e.target.value)} />
+          </div>
+          <div>
+            <label className={labelCls}>Payment Method</label>
+            <select className={inputCls} value={form.payment_method} onChange={(e) => set('payment_method', e.target.value)}>
+              {['Cash', 'Bank Transfer', 'Debit Card', 'EasyPaisa', 'JazzCash'].map((m) => <option key={m}>{m}</option>)}
+            </select>
+          </div>
+          <div>
+            <label className={labelCls}>Description</label>
+            <input className={inputCls} value={form.description} onChange={(e) => set('description', e.target.value)}
+              placeholder="What was this for?" />
+          </div>
+        </div>
+        <div className="mt-4 flex gap-2">
+          <button disabled={saving}
+            className="rounded-lg bg-teal-700 px-4 py-2 text-sm font-semibold text-white hover:bg-teal-800 disabled:opacity-60">
+            {saving ? 'Saving...' : editingId ? 'Save Changes' : 'Add Transaction'}
+          </button>
+          {editingId && (
+            <button type="button" onClick={() => { setForm(emptyTx); setEditingId(null) }}
+              className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">
+              Cancel
+            </button>
+          )}
+        </div>
+      </form>
+
+      <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+        <div className="mb-4 flex flex-wrap gap-3">
+          <input className={`${inputCls} max-w-xs`} placeholder="Search description, category..."
+            value={search} onChange={(e) => { setSearch(e.target.value); setPage(1) }} />
+          <select className={`${inputCls} w-40`} value={typeFilter}
+            onChange={(e) => { setTypeFilter(e.target.value); setPage(1) }}>
+            <option value="">All types</option><option value="income">Income</option><option value="expense">Expenses</option>
+          </select>
+          <select className={`${inputCls} w-44`} value={`${sortBy}:${sortDir}`}
+            onChange={(e) => { const [b, d] = e.target.value.split(':'); setSortBy(b); setSortDir(d); setPage(1) }}>
+            <option value="date:desc">Newest first</option>
+            <option value="date:asc">Oldest first</option>
+            <option value="amount:desc">Amount: high to low</option>
+            <option value="amount:asc">Amount: low to high</option>
+            <option value="category:asc">Category A-Z</option>
+          </select>
+          <button onClick={exportCsv}
+            className="rounded-lg border border-slate-300 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">
+            Export CSV
+          </button>
+          <span className="ml-auto self-center text-sm text-slate-500">{total} records</span>
+        </div>
+        {loading ? (
+          <p className="py-6 text-center text-sm text-slate-500">Loading transactions...</p>
+        ) : (
+          <TxTable rows={rows}
+            onEdit={(t) => { setForm({ ...t }); setEditingId(t.id); window.scrollTo({ top: 0, behavior: 'smooth' }) }}
+            onDelete={remove} />
+        )}
+        <div className="mt-4 flex items-center justify-between text-sm text-slate-600">
+          <button disabled={page <= 1 || loading} onClick={() => setPage(page - 1)}
+            className="rounded-lg border border-slate-300 px-3 py-1.5 font-medium hover:bg-slate-50 disabled:opacity-50">
+            Previous
+          </button>
+          <span>Page {page} of {totalPages}</span>
+          <button disabled={page >= totalPages || loading} onClick={() => setPage(page + 1)}
+            className="rounded-lg border border-slate-300 px-3 py-1.5 font-medium hover:bg-slate-50 disabled:opacity-50">
+            Next
+          </button>
+        </div>
+      </section>
+    </div>
+  )
+}
+
+function Categories({ categories, reload, flash, setError }) {
+  const [form, setForm] = useState({ name: '', type: 'expense', color: '#0f766e' })
+  const [editingId, setEditingId] = useState(null)
+  const [search, setSearch] = useState('')
+  const [formError, setFormError] = useState('')
+  const [saving, setSaving] = useState(false)
+
+  const submit = async (e) => {
+    e.preventDefault()
+    if (!form.name.trim()) { setFormError('Category name is required.'); return }
+    setSaving(true); setFormError('')
+    try {
+      if (editingId) {
+        await api(`/api/categories/${editingId}`, { method: 'PUT', body: JSON.stringify(form) })
+        flash('Category updated. Existing transactions were renamed too.')
+      } else {
+        await api('/api/categories', { method: 'POST', body: JSON.stringify(form) })
+        flash('Category added.')
+      }
+      setForm({ name: '', type: 'expense', color: '#0f766e' }); setEditingId(null); reload()
+    } catch (err) { setFormError(err.message) } finally { setSaving(false) }
+  }
+  const remove = async (c) => {
+    if (!window.confirm(`Delete category "${c.name}"? Existing transactions keep their label.`)) return
+    try { await api(`/api/categories/${c.id}`, { method: 'DELETE' }); flash('Category deleted.'); reload() }
+    catch (err) { setError(err.message) }
+  }
+  const shown = categories.filter((c) => c.name.toLowerCase().includes(search.toLowerCase()))
+
+  return (
+    <div>
+      <h1 className="text-2xl font-bold text-slate-900">Categories</h1>
+      <p className="mb-6 text-sm text-slate-500">Organise income and expenses into your own categories.</p>
+      <form onSubmit={submit} className="mb-6 rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+        <h2 className="mb-4 font-semibold text-slate-900">{editingId ? 'Edit Category' : 'Add Category'}</h2>
+        {formError && <div className="mb-4 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{formError}</div>}
+        <div className="grid gap-4 sm:grid-cols-3">
+          <div>
+            <label className={labelCls}>Name</label>
+            <input className={inputCls} required value={form.name}
+              onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="e.g. Freelance" />
+          </div>
+          <div>
+            <label className={labelCls}>Type</label>
+            <select className={inputCls} value={form.type} onChange={(e) => setForm({ ...form, type: e.target.value })}>
+              <option value="expense">Expense</option><option value="income">Income</option>
+            </select>
+          </div>
+          <div>
+            <label className={labelCls}>Colour</label>
+            <input className={`${inputCls} h-10`} type="color" value={form.color}
+              onChange={(e) => setForm({ ...form, color: e.target.value })} />
+          </div>
+        </div>
+        <div className="mt-4 flex gap-2">
+          <button disabled={saving}
+            className="rounded-lg bg-teal-700 px-4 py-2 text-sm font-semibold text-white hover:bg-teal-800 disabled:opacity-60">
+            {saving ? 'Saving...' : editingId ? 'Save Changes' : 'Add Category'}
+          </button>
+          {editingId && (
+            <button type="button" onClick={() => { setEditingId(null); setForm({ name: '', type: 'expense', color: '#0f766e' }) }}
+              className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700">Cancel</button>
+          )}
+        </div>
+      </form>
+
+      <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+        <input className={`${inputCls} mb-4 max-w-xs`} placeholder="Search categories..."
+          value={search} onChange={(e) => setSearch(e.target.value)} />
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {shown.map((c) => (
+            <div key={c.id} className="flex items-center gap-3 rounded-lg border border-slate-200 px-4 py-3">
+              <span className="h-4 w-4 shrink-0 rounded" style={{ background: c.color }} />
+              <div className="min-w-0 flex-1">
+                <p className="truncate font-medium text-slate-800">{c.name}</p>
+                <p className="text-xs capitalize text-slate-500">{c.type}</p>
+              </div>
+              <button onClick={() => { setForm({ name: c.name, type: c.type, color: c.color }); setEditingId(c.id) }}
+                className="text-sm font-medium text-teal-700 hover:underline">Edit</button>
+              <button onClick={() => remove(c)} className="text-sm font-medium text-red-600 hover:underline">Delete</button>
+            </div>
+          ))}
+        </div>
+        {shown.length === 0 && <p className="py-6 text-center text-sm text-slate-500">No categories found.</p>}
+      </section>
+    </div>
+  )
+}
+
+function MonthlyReport({ setError }) {
+  const [month, setMonth] = useState(thisMonth())
+  const [report, setReport] = useState(null)
+  const [loading, setLoading] = useState(true)
+
+  useEffect(() => {
+    if (!month) return
+    setLoading(true)
+    api(`/api/reports/monthly?month=${month}`)
+      .then(setReport).catch((e) => setError(e.message))
+      .finally(() => setLoading(false))
+  }, [month, setError])
+
+  if (loading && !report) return <p className="text-slate-500">Loading report...</p>
+  if (!report) return <p className="text-slate-500">No report data available.</p>
+  const maxIncome = Math.max(1, ...report.income_by_category.map((c) => c.total))
+  const maxExpense = Math.max(1, ...report.expense_by_category.map((c) => c.total))
+
+  return (
+    <div>
+      <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-bold text-slate-900">Monthly Report</h1>
+          <p className="text-sm text-slate-500">Income vs expenses by category for the selected month.</p>
+        </div>
+        <input type="month" className={`${inputCls} w-44`} value={month} onChange={(e) => setMonth(e.target.value)} />
+      </div>
+
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <StatCard label="Income" value={fmt(report.total_income)} tone="text-emerald-700" />
+        <StatCard label="Expenses" value={fmt(report.total_expense)} tone="text-red-600" />
+        <StatCard label="Balance" value={fmt(report.balance)}
+          tone={report.balance >= 0 ? 'text-teal-700' : 'text-red-600'} />
+        <StatCard label="Savings Rate" value={`${report.savings_rate}%`}
+          sub={`${report.transaction_count} transactions this month`} />
+      </div>
+
+      {report.transaction_count === 0 && (
+        <p className="mt-4 rounded-lg border border-slate-200 bg-white px-4 py-3 text-sm text-slate-500">
+          No transactions recorded in {report.month} yet.
+        </p>
+      )}
+      {report.top_expense && (
+        <p className="mt-4 rounded-lg border border-slate-200 bg-white px-4 py-3 text-sm text-slate-700">
+          Largest expense: <strong>{report.top_expense.description || report.top_expense.category}</strong>
+          {' '}({report.top_expense.category}) — {fmt(report.top_expense.amount)} on {report.top_expense.date}
+        </p>
+      )}
+
+      <div className="mt-6 grid gap-6 xl:grid-cols-2">
+        <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+          <h2 className="mb-4 font-semibold text-slate-900">Income by Category</h2>
+          <div className="space-y-3">
+            {report.income_by_category.map((c) => (
+              <BarRow key={c.category} label={`${c.category} (${c.count})`} value={c.total} max={maxIncome} color="#059669" />
+            ))}
+            {report.income_by_category.length === 0 && <p className="text-sm text-slate-500">No income this month.</p>}
+          </div>
+        </section>
+        <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+          <h2 className="mb-4 font-semibold text-slate-900">Expenses by Category</h2>
+          <div className="space-y-3">
+            {report.expense_by_category.map((c) => (
+              <BarRow key={c.category} label={`${c.category} (${c.count})`} value={c.total} max={maxExpense} color="#dc2626" />
+            ))}
+            {report.expense_by_category.length === 0 && <p className="text-sm text-slate-500">No expenses this month.</p>}
+          </div>
+        </section>
+      </div>
+    </div>
+  )
+}
