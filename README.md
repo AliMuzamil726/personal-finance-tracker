@@ -21,7 +21,7 @@ The admin user is seeded automatically on first run. Change it with the `ADMIN_U
 
 ## Tech Stack
 
-- Frontend: React + Vite + JavaScript + Tailwind CSS (single-page app, sidebar navigation, white professional theme)
+- Frontend: React + Vite + JavaScript + Tailwind CSS (single-page app, dark zinc sidebar fintech theme with a balance card and category spending bars)
 - Backend: Python FastAPI with REST APIs, PyJWT for authentication
 - Database: SQLite (Python standard library `sqlite3`, auto-created as `backend/finance.db`)
 

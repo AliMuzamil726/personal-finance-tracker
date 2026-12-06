@@ -46,8 +46,8 @@ async function downloadCsv(path, filename) {
   URL.revokeObjectURL(url)
 }
 
-const inputCls = 'w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900'
-const labelCls = 'block text-xs font-semibold uppercase tracking-wide text-slate-500 mb-1'
+const inputCls = 'w-full rounded-md border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-900 placeholder:text-zinc-400'
+const labelCls = 'block text-[11px] font-semibold uppercase tracking-widest text-zinc-500 mb-1.5'
 
 function Icon({ d }) {
   return (
@@ -64,12 +64,12 @@ const NAV = [
   { id: 'report', label: 'Monthly Report', icon: 'M4 20V10M10 20V4M16 20v-7M22 20H2' },
 ]
 
-function StatCard({ label, value, sub, tone = 'text-slate-900' }) {
+function StatCard({ label, value, sub, tone = 'text-zinc-900' }) {
   return (
-    <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-      <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">{label}</p>
-      <p className={`mt-2 text-2xl font-bold ${tone}`}>{value}</p>
-      {sub && <p className="mt-1 text-sm text-slate-500">{sub}</p>}
+    <div className="rounded-lg border border-zinc-200 bg-white p-5">
+      <p className="text-[11px] font-semibold uppercase tracking-widest text-zinc-500">{label}</p>
+      <p className={`mt-2 text-2xl font-bold tabular-nums ${tone}`}>{value}</p>
+      {sub && <p className="mt-1 text-sm text-zinc-500">{sub}</p>}
     </div>
   )
 }
@@ -78,11 +78,11 @@ function BarRow({ label, value, max, color }) {
   const pct = max > 0 ? Math.max(2, (value / max) * 100) : 0
   return (
     <div className="flex items-center gap-3 text-sm">
-      <span className="w-36 shrink-0 truncate text-slate-700">{label}</span>
-      <div className="h-4 flex-1 rounded bg-slate-100">
-        <div className="h-4 rounded" style={{ width: pct + '%', background: color }} />
+      <span className="w-36 shrink-0 truncate text-zinc-700">{label}</span>
+      <div className="h-2 flex-1 rounded-full bg-zinc-100">
+        <div className="h-2 rounded-full" style={{ width: pct + '%', background: color }} />
       </div>
-      <span className="w-28 shrink-0 text-right font-medium text-slate-800">{fmt(value)}</span>
+      <span className="w-28 shrink-0 text-right font-medium tabular-nums text-zinc-800">{fmt(value)}</span>
     </div>
   )
 }
@@ -114,33 +114,57 @@ function LoginPage({ onLogin }) {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-slate-50 px-4">
-      <form onSubmit={submit} className="w-full max-w-sm rounded-xl border border-slate-200 bg-white p-8 shadow-sm">
-        <div className="mb-6 flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-teal-700 font-bold text-white">Rs</div>
+    <div className="flex min-h-screen bg-white">
+      <div className="hidden w-[44%] flex-col justify-between bg-zinc-900 px-10 py-10 text-white lg:flex xl:px-14">
+        <div className="flex items-center gap-3">
+          <div className="flex h-10 w-10 items-center justify-center rounded-md bg-emerald-500 text-sm font-bold text-zinc-900">Rs</div>
           <div>
-            <p className="font-bold leading-tight text-slate-900">Finance Tracker</p>
-            <p className="text-xs text-slate-500">Sign in to continue</p>
+            <p className="font-bold leading-tight">Finance Tracker</p>
+            <p className="text-xs text-zinc-400">Personal budget, in PKR</p>
           </div>
         </div>
-        {error && <div className="mb-4 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{error}</div>}
-        <div className="mb-4">
-          <label className={labelCls}>Username</label>
-          <input className={inputCls} required autoComplete="username" value={form.username}
-            onChange={(e) => setForm({ ...form, username: e.target.value })} />
+        <div>
+          <h1 className="max-w-md text-4xl font-bold leading-tight">Know where every rupee goes.</h1>
+          <p className="mt-4 max-w-md text-sm leading-6 text-zinc-400">
+            Track income and expenses, see your balance and savings rate, and review
+            each month by category — all from your own records.
+          </p>
+          <ul className="mt-8 space-y-3 text-sm text-zinc-300">
+            <li className="flex items-center gap-3"><span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />Income and expenses by category</li>
+            <li className="flex items-center gap-3"><span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />Monthly report and savings rate</li>
+            <li className="flex items-center gap-3"><span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />Search, filter and CSV export</li>
+          </ul>
         </div>
-        <div className="mb-5">
-          <label className={labelCls}>Password</label>
-          <input className={inputCls} type="password" required autoComplete="current-password"
-            value={form.password} placeholder="Enter password"
-            onChange={(e) => setForm({ ...form, password: e.target.value })} />
-        </div>
-        <button disabled={busy}
-          className="w-full rounded-lg bg-teal-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-teal-800 disabled:opacity-60">
-          {busy ? 'Signing in...' : 'Sign In'}
-        </button>
-        <p className="mt-4 text-center text-xs text-slate-400">Demo login: admin / admin123</p>
-      </form>
+        <p className="text-xs text-zinc-500">Amounts in Pakistani Rupees (PKR)</p>
+      </div>
+
+      <div className="flex flex-1 items-center justify-center px-4 py-10">
+        <form onSubmit={submit} className="w-full max-w-sm">
+          <div className="mb-8 flex items-center gap-3 lg:hidden">
+            <div className="flex h-10 w-10 items-center justify-center rounded-md bg-zinc-900 text-sm font-bold text-white">Rs</div>
+            <p className="font-bold text-zinc-900">Finance Tracker</p>
+          </div>
+          <h2 className="text-2xl font-bold text-zinc-900">Sign in</h2>
+          <p className="mb-6 mt-1 text-sm text-zinc-500">Welcome back. Enter your details to continue.</p>
+          {error && <div className="mb-4 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{error}</div>}
+          <div className="mb-4">
+            <label className={labelCls}>Username</label>
+            <input className={inputCls} required autoComplete="username" value={form.username}
+              onChange={(e) => setForm({ ...form, username: e.target.value })} />
+          </div>
+          <div className="mb-5">
+            <label className={labelCls}>Password</label>
+            <input className={inputCls} type="password" required autoComplete="current-password"
+              value={form.password} placeholder="Enter password"
+              onChange={(e) => setForm({ ...form, password: e.target.value })} />
+          </div>
+          <button disabled={busy}
+            className="w-full rounded-md bg-zinc-900 px-4 py-2.5 text-sm font-semibold text-white hover:bg-zinc-700 disabled:opacity-60">
+            {busy ? 'Signing in...' : 'Sign In'}
+          </button>
+          <p className="mt-4 text-center text-xs text-zinc-400">Demo login: admin / admin123</p>
+        </form>
+      </div>
     </div>
   )
 }
@@ -184,44 +208,51 @@ export default function App() {
   }
 
   if (!authChecked) {
-    return <div className="flex min-h-screen items-center justify-center bg-slate-50 text-slate-500">Loading...</div>
+    return <div className="flex min-h-screen items-center justify-center bg-white text-zinc-500">Loading...</div>
   }
   if (!user) return <LoginPage onLogin={setUser} />
 
   return (
-    <div className="flex min-h-screen">
-      <aside className="sticky top-0 flex h-screen w-60 shrink-0 flex-col border-r border-slate-200 bg-white">
-        <div className="border-b border-slate-200 px-5 py-5">
+    <div className="flex min-h-screen bg-white">
+      <aside className="sticky top-0 flex h-screen w-60 shrink-0 flex-col bg-zinc-900 text-zinc-300">
+        <div className="px-5 pb-2 pt-6">
           <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-teal-700 font-bold text-white">Rs</div>
+            <div className="flex h-10 w-10 items-center justify-center rounded-md bg-emerald-500 text-sm font-bold text-zinc-900">Rs</div>
             <div>
-              <p className="font-bold leading-tight text-slate-900">Finance Tracker</p>
-              <p className="text-xs text-slate-500">Personal budget</p>
+              <p className="font-bold leading-tight text-white">Finance Tracker</p>
+              <p className="text-xs text-zinc-400">Personal budget</p>
             </div>
           </div>
         </div>
         <nav className="flex-1 space-y-1 px-3 py-4">
           {NAV.map((item) => (
             <button key={item.id} onClick={() => setView(item.id)}
-              className={`flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm font-medium ${
-                view === item.id ? 'bg-teal-700 text-white' : 'text-slate-700 hover:bg-slate-100'}`}>
+              className={`flex w-full items-center gap-3 rounded-md px-3 py-2.5 text-left text-sm font-medium ${
+                view === item.id ? 'bg-zinc-800 text-white' : 'text-zinc-400 hover:bg-zinc-800/60 hover:text-zinc-100'}`}>
               <Icon d={item.icon} /> {item.label}
             </button>
           ))}
         </nav>
-        <div className="border-t border-slate-200 px-5 py-4">
-          <p className="text-xs text-slate-400">Amounts in Pakistani Rupees (PKR)</p>
-          <p className="mt-2 text-sm font-medium text-slate-700">{user.username}</p>
+        <div className="border-t border-zinc-800 px-5 py-4">
+          <div className="flex items-center gap-3">
+            <span className="flex h-9 w-9 items-center justify-center rounded-full bg-zinc-800 text-sm font-bold uppercase text-emerald-400">
+              {user.username.slice(0, 1)}
+            </span>
+            <div className="min-w-0">
+              <p className="truncate text-sm font-medium text-white">{user.username}</p>
+              <p className="text-xs text-zinc-500">Amounts in PKR</p>
+            </div>
+          </div>
           <button onClick={logout}
-            className="mt-1 text-sm font-medium text-red-600 hover:underline">Log out</button>
+            className="mt-3 text-sm font-medium text-zinc-400 hover:text-white">Log out</button>
         </div>
       </aside>
 
-      <main className="min-w-0 flex-1 px-6 py-6 lg:px-10">
+      <main className="min-w-0 flex-1 bg-white px-6 py-6 lg:px-10">
         {error && <div className="mb-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</div>}
-        {notice && <div className="mb-4 rounded-lg border border-teal-200 bg-teal-50 px-4 py-3 text-sm text-teal-800">{notice}</div>}
+        {notice && <div className="mb-4 rounded-md border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-800">{notice}</div>}
 
-        {view === 'dashboard' && dash && <Dashboard dash={dash} go={setView} />}
+        {view === 'dashboard' && dash && <Dashboard dash={dash} categories={categories} go={setView} />}
         {view === 'transactions' && (
           <Transactions categories={categories}
             reload={loadAll} flash={flash} setError={setError} />
@@ -230,48 +261,123 @@ export default function App() {
           <Categories categories={categories} reload={loadAll} flash={flash} setError={setError} />
         )}
         {view === 'report' && <MonthlyReport setError={setError} />}
-        {loading && !dash && <p className="text-slate-500">Loading...</p>}
+        {loading && !dash && <p className="text-zinc-500">Loading...</p>}
         {!dash && !error && !loading && view === 'dashboard' && (
-          <p className="text-slate-500">No dashboard data yet.</p>
+          <p className="text-zinc-500">No dashboard data yet.</p>
         )}
       </main>
     </div>
   )
 }
 
-function Dashboard({ dash, go }) {
+function Dashboard({ dash, categories = [], go }) {
   const maxTrend = Math.max(1, ...dash.monthly_trend.flatMap((m) => [m.income, m.expense]))
   const expenseCats = dash.by_category.filter((c) => c.type === 'expense').slice(0, 6)
   const maxCat = Math.max(1, ...expenseCats.map((c) => c.total))
+  const colorFor = (name) => (categories.find((c) => c.name === name && c.type === 'expense') || {}).color || '#18181b'
   return (
     <div>
       <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900">Dashboard</h1>
-          <p className="text-sm text-slate-500">Your income, spending and savings at a glance.</p>
+          <h1 className="text-2xl font-bold tracking-tight text-zinc-900">Overview</h1>
+          <p className="text-sm text-zinc-500">Your income, spending and savings at a glance.</p>
         </div>
         <button onClick={() => go('transactions')}
-          className="rounded-lg bg-teal-700 px-4 py-2 text-sm font-semibold text-white hover:bg-teal-800">
+          className="rounded-md bg-zinc-900 px-4 py-2 text-sm font-semibold text-white hover:bg-zinc-700">
           + Add Transaction
         </button>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard label="Total Balance" value={fmt(dash.balance)} sub={`Savings rate ${dash.savings_rate}%`}
-          tone={dash.balance >= 0 ? 'text-teal-700' : 'text-red-600'} />
-        <StatCard label="Total Income" value={fmt(dash.total_income)} sub={`${fmt(dash.income_this_month)} this month`} tone="text-emerald-700" />
-        <StatCard label="Total Expenses" value={fmt(dash.total_expense)} sub={`${fmt(dash.expense_this_month)} this month`} tone="text-red-600" />
-        <StatCard label="Transactions" value={dash.transaction_count} sub={`${dash.category_count} categories`} />
+      <div className="grid gap-4 xl:grid-cols-3">
+        <section className="rounded-2xl bg-zinc-900 p-6 text-white sm:p-7 xl:col-span-2">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <p className="text-[11px] font-semibold uppercase tracking-widest text-zinc-400">Total Balance</p>
+            <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${
+              dash.savings_rate >= 0 ? 'bg-emerald-500/15 text-emerald-400' : 'bg-red-500/15 text-red-400'}`}>
+              Savings rate {dash.savings_rate}%
+            </span>
+          </div>
+          <p className="mt-3 text-4xl font-bold tabular-nums tracking-tight sm:text-5xl">{fmt(dash.balance)}</p>
+          <div className="mt-7 grid grid-cols-3 divide-x divide-zinc-800 border-t border-zinc-800 pt-5">
+            <div className="pr-4">
+              <p className="text-[11px] font-semibold uppercase tracking-widest text-zinc-500">Income this month</p>
+              <p className="mt-1 font-semibold tabular-nums text-emerald-400">+{fmt(dash.income_this_month)}</p>
+            </div>
+            <div className="px-4">
+              <p className="text-[11px] font-semibold uppercase tracking-widest text-zinc-500">Expenses this month</p>
+              <p className="mt-1 font-semibold tabular-nums text-red-400">-{fmt(dash.expense_this_month)}</p>
+            </div>
+            <div className="pl-4">
+              <p className="text-[11px] font-semibold uppercase tracking-widest text-zinc-500">Transactions</p>
+              <p className="mt-1 font-semibold tabular-nums text-white">
+                {dash.transaction_count}
+                <span className="ml-2 text-xs font-normal text-zinc-500">{dash.category_count} categories</span>
+              </p>
+            </div>
+          </div>
+        </section>
+
+        <div className="grid gap-4">
+          <section className="rounded-lg border border-zinc-200 bg-white p-5">
+            <div className="flex items-center justify-between">
+              <p className="text-[11px] font-semibold uppercase tracking-widest text-zinc-500">Total Income</p>
+              <span className="flex h-7 w-7 items-center justify-center rounded-full bg-emerald-50 font-bold text-emerald-600">+</span>
+            </div>
+            <p className="mt-2 text-2xl font-bold tabular-nums text-emerald-600">{fmt(dash.total_income)}</p>
+            <p className="mt-1 text-sm text-zinc-500">{fmt(dash.income_this_month)} this month</p>
+          </section>
+          <section className="rounded-lg border border-zinc-200 bg-white p-5">
+            <div className="flex items-center justify-between">
+              <p className="text-[11px] font-semibold uppercase tracking-widest text-zinc-500">Total Expenses</p>
+              <span className="flex h-7 w-7 items-center justify-center rounded-full bg-red-50 font-bold text-red-600">−</span>
+            </div>
+            <p className="mt-2 text-2xl font-bold tabular-nums text-red-600">{fmt(dash.total_expense)}</p>
+            <p className="mt-1 text-sm text-zinc-500">{fmt(dash.expense_this_month)} this month</p>
+          </section>
+        </div>
       </div>
 
-      <div className="mt-6 grid gap-6 xl:grid-cols-2">
-        <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-          <h2 className="mb-1 font-semibold text-slate-900">Income vs Expenses</h2>
-          <p className="mb-4 text-xs text-slate-500">
+      <div className="mt-6 grid gap-6 xl:grid-cols-5">
+        <section className="rounded-lg border border-zinc-200 bg-white p-5 xl:col-span-3">
+          <div className="mb-4 flex items-baseline justify-between gap-3">
+            <h2 className="font-semibold text-zinc-900">Spending by Category</h2>
+            <button onClick={() => go('report')} className="text-sm font-medium text-emerald-700 hover:underline">
+              Monthly report
+            </button>
+          </div>
+          <div className="space-y-4">
+            {expenseCats.map((c) => {
+              const pct = dash.total_expense > 0 ? Math.round((c.total / dash.total_expense) * 100) : 0
+              return (
+                <div key={c.category}>
+                  <div className="mb-1.5 flex items-baseline justify-between gap-3 text-sm">
+                    <span className="flex min-w-0 items-center gap-2 font-medium text-zinc-800">
+                      <span className="h-2.5 w-2.5 shrink-0 rounded-sm" style={{ background: colorFor(c.category) }} />
+                      <span className="truncate">{c.category}</span>
+                      <span className="text-xs font-normal text-zinc-400">{c.count} entries</span>
+                    </span>
+                    <span className="shrink-0 tabular-nums text-zinc-800">
+                      {fmt(c.total)} <span className="text-xs text-zinc-400">({pct}%)</span>
+                    </span>
+                  </div>
+                  <div className="h-2 rounded-full bg-zinc-100">
+                    <div className="h-2 rounded-full"
+                      style={{ width: Math.max(2, (c.total / maxCat) * 100) + '%', background: colorFor(c.category) }} />
+                  </div>
+                </div>
+              )
+            })}
+            {expenseCats.length === 0 && <p className="text-sm text-zinc-500">No expenses yet.</p>}
+          </div>
+        </section>
+
+        <section className="rounded-lg border border-zinc-200 bg-white p-5 xl:col-span-2">
+          <h2 className="mb-1 font-semibold text-zinc-900">Income vs Expenses</h2>
+          <p className="mb-4 text-xs text-zinc-500">
             <span className="mr-3"><span className="mr-1 inline-block h-2.5 w-2.5 rounded-sm bg-emerald-600" />Income</span>
             <span><span className="mr-1 inline-block h-2.5 w-2.5 rounded-sm bg-red-500" />Expenses</span>
           </p>
-          {dash.monthly_trend.length === 0 && <p className="text-sm text-slate-500">No transactions yet.</p>}
+          {dash.monthly_trend.length === 0 && <p className="text-sm text-zinc-500">No transactions yet.</p>}
           <div className="flex h-44 items-end gap-4">
             {dash.monthly_trend.map((m) => (
               <div key={m.month} className="flex flex-1 flex-col items-center gap-2">
@@ -281,38 +387,51 @@ function Dashboard({ dash, go }) {
                   <div title={`Expenses ${fmt(m.expense)}`} className="w-5 rounded-t bg-red-500"
                     style={{ height: Math.max(3, (m.expense / maxTrend) * 100) + '%' }} />
                 </div>
-                <span className="text-xs text-slate-500">{m.month}</span>
+                <span className="text-xs text-zinc-500">{m.month}</span>
               </div>
             ))}
           </div>
         </section>
-
-        <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-          <h2 className="mb-4 font-semibold text-slate-900">Top Expense Categories</h2>
-          <div className="space-y-3">
-            {expenseCats.map((c) => (
-              <BarRow key={c.category} label={c.category} value={c.total} max={maxCat} color="#dc2626" />
-            ))}
-            {expenseCats.length === 0 && <p className="text-sm text-slate-500">No expenses yet.</p>}
-          </div>
-        </section>
       </div>
 
-      <section className="mt-6 rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-        <h2 className="mb-4 font-semibold text-slate-900">Recent Transactions</h2>
-        <TxTable rows={dash.recent} />
+      <section className="mt-6 rounded-lg border border-zinc-200 bg-white p-5">
+        <div className="mb-2 flex items-baseline justify-between gap-3">
+          <h2 className="font-semibold text-zinc-900">Recent Transactions</h2>
+          <button onClick={() => go('transactions')} className="text-sm font-medium text-emerald-700 hover:underline">
+            View all
+          </button>
+        </div>
+        {dash.recent.length === 0 && <p className="py-6 text-center text-sm text-zinc-500">No transactions yet.</p>}
+        <ul className="divide-y divide-zinc-100">
+          {dash.recent.map((t) => (
+            <li key={t.id} className="flex items-center gap-3 py-3">
+              <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full font-bold ${
+                t.type === 'income' ? 'bg-emerald-50 text-emerald-600' : 'bg-red-50 text-red-600'}`}>
+                {t.type === 'income' ? '+' : '−'}
+              </span>
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-sm font-medium text-zinc-900">{t.description || t.category}</p>
+                <p className="text-xs text-zinc-500">{t.category} · {t.payment_method} · {t.date}</p>
+              </div>
+              <span className={`shrink-0 text-sm font-semibold tabular-nums ${
+                t.type === 'income' ? 'text-emerald-600' : 'text-red-600'}`}>
+                {t.type === 'income' ? '+' : '-'}{fmt(t.amount)}
+              </span>
+            </li>
+          ))}
+        </ul>
       </section>
     </div>
   )
 }
 
 function TxTable({ rows, onEdit, onDelete }) {
-  if (!rows.length) return <p className="py-6 text-center text-sm text-slate-500">No transactions found.</p>
+  if (!rows.length) return <p className="py-6 text-center text-sm text-zinc-500">No transactions found.</p>
   return (
     <div className="overflow-x-auto">
       <table className="w-full text-left text-sm">
         <thead>
-          <tr className="border-b border-slate-200 text-xs uppercase tracking-wide text-slate-500">
+          <tr className="border-b border-zinc-200 text-xs uppercase tracking-wide text-zinc-500">
             <th className="py-2 pr-3">Date</th><th className="py-2 pr-3">Description</th>
             <th className="py-2 pr-3">Category</th><th className="py-2 pr-3">Method</th>
             <th className="py-2 pr-3 text-right">Amount</th>
@@ -321,23 +440,23 @@ function TxTable({ rows, onEdit, onDelete }) {
         </thead>
         <tbody>
           {rows.map((t) => (
-            <tr key={t.id} className="border-b border-slate-100 hover:bg-slate-50">
-              <td className="whitespace-nowrap py-2.5 pr-3 text-slate-600">{t.date}</td>
-              <td className="py-2.5 pr-3 font-medium text-slate-800">{t.description || '-'}</td>
+            <tr key={t.id} className="border-b border-zinc-100 hover:bg-zinc-50">
+              <td className="whitespace-nowrap py-2.5 pr-3 text-zinc-600">{t.date}</td>
+              <td className="py-2.5 pr-3 font-medium text-zinc-800">{t.description || '-'}</td>
               <td className="py-2.5 pr-3">
                 <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${
                   t.type === 'income' ? 'bg-emerald-50 text-emerald-700' : 'bg-red-50 text-red-700'}`}>
                   {t.category}
                 </span>
               </td>
-              <td className="py-2.5 pr-3 text-slate-600">{t.payment_method}</td>
+              <td className="py-2.5 pr-3 text-zinc-600">{t.payment_method}</td>
               <td className={`whitespace-nowrap py-2.5 pr-3 text-right font-semibold ${
                 t.type === 'income' ? 'text-emerald-700' : 'text-red-600'}`}>
                 {t.type === 'income' ? '+' : '-'}{fmt(t.amount)}
               </td>
               {onEdit && (
                 <td className="whitespace-nowrap py-2.5 text-right">
-                  <button onClick={() => onEdit(t)} className="mr-2 font-medium text-teal-700 hover:underline">Edit</button>
+                  <button onClick={() => onEdit(t)} className="mr-2 font-medium text-emerald-700 hover:underline">Edit</button>
                   <button onClick={() => onDelete(t)} className="font-medium text-red-600 hover:underline">Delete</button>
                 </td>
               )}
@@ -422,11 +541,11 @@ function Transactions({ categories, reload, flash, setError }) {
 
   return (
     <div>
-      <h1 className="text-2xl font-bold text-slate-900">Transactions</h1>
-      <p className="mb-6 text-sm text-slate-500">Add, edit and search every income and expense entry.</p>
+      <h1 className="text-2xl font-bold tracking-tight text-zinc-900">Transactions</h1>
+      <p className="mb-6 text-sm text-zinc-500">Add, edit and search every income and expense entry.</p>
 
-      <form onSubmit={submit} className="mb-6 rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-        <h2 className="mb-4 font-semibold text-slate-900">{editingId ? 'Edit Transaction' : 'Add Transaction'}</h2>
+      <form onSubmit={submit} className="mb-6 rounded-lg border border-zinc-200 bg-white p-5">
+        <h2 className="mb-4 font-semibold text-zinc-900">{editingId ? 'Edit Transaction' : 'Add Transaction'}</h2>
         {formError && <div className="mb-4 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{formError}</div>}
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           <div>
@@ -471,19 +590,19 @@ function Transactions({ categories, reload, flash, setError }) {
         </div>
         <div className="mt-4 flex gap-2">
           <button disabled={saving}
-            className="rounded-lg bg-teal-700 px-4 py-2 text-sm font-semibold text-white hover:bg-teal-800 disabled:opacity-60">
+            className="rounded-md bg-zinc-900 px-4 py-2 text-sm font-semibold text-white hover:bg-zinc-700 disabled:opacity-60">
             {saving ? 'Saving...' : editingId ? 'Save Changes' : 'Add Transaction'}
           </button>
           {editingId && (
             <button type="button" onClick={() => { setForm(emptyTx); setEditingId(null) }}
-              className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">
+              className="rounded-md border border-zinc-300 px-4 py-2 text-sm font-medium text-zinc-700 hover:bg-zinc-50">
               Cancel
             </button>
           )}
         </div>
       </form>
 
-      <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+      <section className="rounded-lg border border-zinc-200 bg-white p-5">
         <div className="mb-4 flex flex-wrap gap-3">
           <input className={`${inputCls} max-w-xs`} placeholder="Search description, category..."
             value={search} onChange={(e) => { setSearch(e.target.value); setPage(1) }} />
@@ -500,26 +619,26 @@ function Transactions({ categories, reload, flash, setError }) {
             <option value="category:asc">Category A-Z</option>
           </select>
           <button onClick={exportCsv}
-            className="rounded-lg border border-slate-300 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">
+            className="rounded-md border border-zinc-300 px-3 py-2 text-sm font-medium text-zinc-700 hover:bg-zinc-50">
             Export CSV
           </button>
-          <span className="ml-auto self-center text-sm text-slate-500">{total} records</span>
+          <span className="ml-auto self-center text-sm text-zinc-500">{total} records</span>
         </div>
         {loading ? (
-          <p className="py-6 text-center text-sm text-slate-500">Loading transactions...</p>
+          <p className="py-6 text-center text-sm text-zinc-500">Loading transactions...</p>
         ) : (
           <TxTable rows={rows}
             onEdit={(t) => { setForm({ ...t }); setEditingId(t.id); window.scrollTo({ top: 0, behavior: 'smooth' }) }}
             onDelete={remove} />
         )}
-        <div className="mt-4 flex items-center justify-between text-sm text-slate-600">
+        <div className="mt-4 flex items-center justify-between text-sm text-zinc-600">
           <button disabled={page <= 1 || loading} onClick={() => setPage(page - 1)}
-            className="rounded-lg border border-slate-300 px-3 py-1.5 font-medium hover:bg-slate-50 disabled:opacity-50">
+            className="rounded-md border border-zinc-300 px-3 py-1.5 font-medium hover:bg-zinc-50 disabled:opacity-50">
             Previous
           </button>
           <span>Page {page} of {totalPages}</span>
           <button disabled={page >= totalPages || loading} onClick={() => setPage(page + 1)}
-            className="rounded-lg border border-slate-300 px-3 py-1.5 font-medium hover:bg-slate-50 disabled:opacity-50">
+            className="rounded-md border border-zinc-300 px-3 py-1.5 font-medium hover:bg-zinc-50 disabled:opacity-50">
             Next
           </button>
         </div>
@@ -529,7 +648,7 @@ function Transactions({ categories, reload, flash, setError }) {
 }
 
 function Categories({ categories, reload, flash, setError }) {
-  const [form, setForm] = useState({ name: '', type: 'expense', color: '#0f766e' })
+  const [form, setForm] = useState({ name: '', type: 'expense', color: '#059669' })
   const [editingId, setEditingId] = useState(null)
   const [search, setSearch] = useState('')
   const [formError, setFormError] = useState('')
@@ -547,7 +666,7 @@ function Categories({ categories, reload, flash, setError }) {
         await api('/api/categories', { method: 'POST', body: JSON.stringify(form) })
         flash('Category added.')
       }
-      setForm({ name: '', type: 'expense', color: '#0f766e' }); setEditingId(null); reload()
+      setForm({ name: '', type: 'expense', color: '#059669' }); setEditingId(null); reload()
     } catch (err) { setFormError(err.message) } finally { setSaving(false) }
   }
   const remove = async (c) => {
@@ -559,10 +678,10 @@ function Categories({ categories, reload, flash, setError }) {
 
   return (
     <div>
-      <h1 className="text-2xl font-bold text-slate-900">Categories</h1>
-      <p className="mb-6 text-sm text-slate-500">Organise income and expenses into your own categories.</p>
-      <form onSubmit={submit} className="mb-6 rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-        <h2 className="mb-4 font-semibold text-slate-900">{editingId ? 'Edit Category' : 'Add Category'}</h2>
+      <h1 className="text-2xl font-bold tracking-tight text-zinc-900">Categories</h1>
+      <p className="mb-6 text-sm text-zinc-500">Organise income and expenses into your own categories.</p>
+      <form onSubmit={submit} className="mb-6 rounded-lg border border-zinc-200 bg-white p-5">
+        <h2 className="mb-4 font-semibold text-zinc-900">{editingId ? 'Edit Category' : 'Add Category'}</h2>
         {formError && <div className="mb-4 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{formError}</div>}
         <div className="grid gap-4 sm:grid-cols-3">
           <div>
@@ -584,34 +703,34 @@ function Categories({ categories, reload, flash, setError }) {
         </div>
         <div className="mt-4 flex gap-2">
           <button disabled={saving}
-            className="rounded-lg bg-teal-700 px-4 py-2 text-sm font-semibold text-white hover:bg-teal-800 disabled:opacity-60">
+            className="rounded-md bg-zinc-900 px-4 py-2 text-sm font-semibold text-white hover:bg-zinc-700 disabled:opacity-60">
             {saving ? 'Saving...' : editingId ? 'Save Changes' : 'Add Category'}
           </button>
           {editingId && (
-            <button type="button" onClick={() => { setEditingId(null); setForm({ name: '', type: 'expense', color: '#0f766e' }) }}
-              className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700">Cancel</button>
+            <button type="button" onClick={() => { setEditingId(null); setForm({ name: '', type: 'expense', color: '#059669' }) }}
+              className="rounded-md border border-zinc-300 px-4 py-2 text-sm font-medium text-zinc-700">Cancel</button>
           )}
         </div>
       </form>
 
-      <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+      <section className="rounded-lg border border-zinc-200 bg-white p-5">
         <input className={`${inputCls} mb-4 max-w-xs`} placeholder="Search categories..."
           value={search} onChange={(e) => setSearch(e.target.value)} />
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {shown.map((c) => (
-            <div key={c.id} className="flex items-center gap-3 rounded-lg border border-slate-200 px-4 py-3">
+            <div key={c.id} className="flex items-center gap-3 rounded-lg border border-zinc-200 px-4 py-3">
               <span className="h-4 w-4 shrink-0 rounded" style={{ background: c.color }} />
               <div className="min-w-0 flex-1">
-                <p className="truncate font-medium text-slate-800">{c.name}</p>
-                <p className="text-xs capitalize text-slate-500">{c.type}</p>
+                <p className="truncate font-medium text-zinc-800">{c.name}</p>
+                <p className="text-xs capitalize text-zinc-500">{c.type}</p>
               </div>
               <button onClick={() => { setForm({ name: c.name, type: c.type, color: c.color }); setEditingId(c.id) }}
-                className="text-sm font-medium text-teal-700 hover:underline">Edit</button>
+                className="text-sm font-medium text-emerald-700 hover:underline">Edit</button>
               <button onClick={() => remove(c)} className="text-sm font-medium text-red-600 hover:underline">Delete</button>
             </div>
           ))}
         </div>
-        {shown.length === 0 && <p className="py-6 text-center text-sm text-slate-500">No categories found.</p>}
+        {shown.length === 0 && <p className="py-6 text-center text-sm text-zinc-500">No categories found.</p>}
       </section>
     </div>
   )
@@ -630,8 +749,8 @@ function MonthlyReport({ setError }) {
       .finally(() => setLoading(false))
   }, [month, setError])
 
-  if (loading && !report) return <p className="text-slate-500">Loading report...</p>
-  if (!report) return <p className="text-slate-500">No report data available.</p>
+  if (loading && !report) return <p className="text-zinc-500">Loading report...</p>
+  if (!report) return <p className="text-zinc-500">No report data available.</p>
   const maxIncome = Math.max(1, ...report.income_by_category.map((c) => c.total))
   const maxExpense = Math.max(1, ...report.expense_by_category.map((c) => c.total))
 
@@ -639,50 +758,50 @@ function MonthlyReport({ setError }) {
     <div>
       <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900">Monthly Report</h1>
-          <p className="text-sm text-slate-500">Income vs expenses by category for the selected month.</p>
+          <h1 className="text-2xl font-bold tracking-tight text-zinc-900">Monthly Report</h1>
+          <p className="text-sm text-zinc-500">Income vs expenses by category for the selected month.</p>
         </div>
         <input type="month" className={`${inputCls} w-44`} value={month} onChange={(e) => setMonth(e.target.value)} />
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard label="Income" value={fmt(report.total_income)} tone="text-emerald-700" />
+        <StatCard label="Income" value={fmt(report.total_income)} tone="text-emerald-600" />
         <StatCard label="Expenses" value={fmt(report.total_expense)} tone="text-red-600" />
         <StatCard label="Balance" value={fmt(report.balance)}
-          tone={report.balance >= 0 ? 'text-teal-700' : 'text-red-600'} />
+          tone={report.balance >= 0 ? 'text-emerald-700' : 'text-red-600'} />
         <StatCard label="Savings Rate" value={`${report.savings_rate}%`}
           sub={`${report.transaction_count} transactions this month`} />
       </div>
 
       {report.transaction_count === 0 && (
-        <p className="mt-4 rounded-lg border border-slate-200 bg-white px-4 py-3 text-sm text-slate-500">
+        <p className="mt-4 rounded-lg border border-zinc-200 bg-white px-4 py-3 text-sm text-zinc-500">
           No transactions recorded in {report.month} yet.
         </p>
       )}
       {report.top_expense && (
-        <p className="mt-4 rounded-lg border border-slate-200 bg-white px-4 py-3 text-sm text-slate-700">
+        <p className="mt-4 rounded-lg border border-zinc-200 bg-white px-4 py-3 text-sm text-zinc-700">
           Largest expense: <strong>{report.top_expense.description || report.top_expense.category}</strong>
           {' '}({report.top_expense.category}) — {fmt(report.top_expense.amount)} on {report.top_expense.date}
         </p>
       )}
 
       <div className="mt-6 grid gap-6 xl:grid-cols-2">
-        <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-          <h2 className="mb-4 font-semibold text-slate-900">Income by Category</h2>
+        <section className="rounded-lg border border-zinc-200 bg-white p-5">
+          <h2 className="mb-4 font-semibold text-zinc-900">Income by Category</h2>
           <div className="space-y-3">
             {report.income_by_category.map((c) => (
               <BarRow key={c.category} label={`${c.category} (${c.count})`} value={c.total} max={maxIncome} color="#059669" />
             ))}
-            {report.income_by_category.length === 0 && <p className="text-sm text-slate-500">No income this month.</p>}
+            {report.income_by_category.length === 0 && <p className="text-sm text-zinc-500">No income this month.</p>}
           </div>
         </section>
-        <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-          <h2 className="mb-4 font-semibold text-slate-900">Expenses by Category</h2>
+        <section className="rounded-lg border border-zinc-200 bg-white p-5">
+          <h2 className="mb-4 font-semibold text-zinc-900">Expenses by Category</h2>
           <div className="space-y-3">
             {report.expense_by_category.map((c) => (
               <BarRow key={c.category} label={`${c.category} (${c.count})`} value={c.total} max={maxExpense} color="#dc2626" />
             ))}
-            {report.expense_by_category.length === 0 && <p className="text-sm text-slate-500">No expenses this month.</p>}
+            {report.expense_by_category.length === 0 && <p className="text-sm text-zinc-500">No expenses this month.</p>}
           </div>
         </section>
       </div>
